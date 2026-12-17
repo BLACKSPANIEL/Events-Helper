@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --radius: 0.75rem;
+    --background: 240 6% 5%;
+    --surface: 240 6% 8%;
+    --card: 240 5% 10%;
+    --border: 0 0% 100%;
+    --border-alpha: 0.10;
+    --primary: 263 83% 58%;
+    --primary-hover: 259 83% 48%;
+    --primary-glow: 263 83% 58% / 0.15;
+    --secondary: 267 82% 56%;
+    --primary-text: 0 0% 96%;
+    --secondary-text: 240 5% 55%;
+    --muted: 240 5% 45%;
+    --success: 142 71% 53%;
+    --warning: 43 86% 48%;
+    --danger: 356 72% 64%;
+  }
+
+  body {
+    @apply bg-background text-primary-text;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
