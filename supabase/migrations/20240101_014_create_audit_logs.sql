@@ -46,5 +46,4 @@ CREATE INDEX idx_audit_logs_created_at ON audit_logs(created_at DESC);
 CREATE INDEX idx_audit_logs_details ON audit_logs USING GIN(details);
 
 -- Partial index for quick admin checks: "show me all changes by this user"
-CREATE INDEX idx_audit_logs_user_recent ON audit_logs(performed_by, created_at DESC)
-WHERE created_at >= NOW() - INTERVAL '30 days';
+CREATE INDEX idx_audit_logs_user_recent ON audit_logs(performed_by, created_at DESC);

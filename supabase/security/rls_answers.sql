@@ -1,10 +1,12 @@
+-- ============================================
 -- Application Answers RLS
-CREATE POLICY "answers_select_own" ON application_answers FOR SELECT USING (
-    EXISTS (SELECT 1 FROM applications app WHERE app.id = application_id AND app.applicant_profile_id = auth.uid())
-);
-CREATE POLICY "answers_select_staff" ON application_answers FOR SELECT USING (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin','checker'))
-);
-CREATE POLICY "answers_insert_staff" ON application_answers FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin'))
-);
+-- Visible to the applicant and to staff with scope access.
+-- Writes only via server actions (service_role).
+-- ============================================
+DROP POLICY IF EXISTS answers_select_accessible ON application_answers;
+CREATE POLICY answers_select_accessible ON application_answers
+    FOR SELECT TO authenticated
+    USING (
+        public.is_application_owner(application_id)
+        OR public.is_staff_for_application(application_id)
+    );

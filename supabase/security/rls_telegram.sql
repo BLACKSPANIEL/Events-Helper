@@ -1,5 +1,9 @@
+-- ============================================
 -- Telegram Links RLS
-CREATE POLICY "telegram_select_own" ON telegram_links FOR SELECT USING (user_profile_id = auth.uid());
-CREATE POLICY "telegram_select_staff" ON telegram_links FOR SELECT USING (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin'))
-);
+-- Users can read their own Telegram link only.
+-- All writes go through service_role server actions.
+-- ============================================
+DROP POLICY IF EXISTS telegram_links_select_own ON telegram_links;
+CREATE POLICY telegram_links_select_own ON telegram_links
+    FOR SELECT TO authenticated
+    USING (user_profile_id = auth.uid());

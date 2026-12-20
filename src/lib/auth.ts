@@ -4,7 +4,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { hasPermission } from "@/lib/permissions";
+import { hasPermission, type PermissionContext, type PermissionKey } from "@/lib/permissions";
 import type { Profile } from "@/types/database";
 
 /** Get the current authenticated user's profile (server-side). */
@@ -40,15 +40,11 @@ export async function requireAuth(): Promise<Profile> {
 
 /** Require a specific permission; throws 403 if missing. */
 export async function requirePermission(
-  permission: string,
-  ctx?: { serverId?: string; applicationId?: string }
+  permission: PermissionKey,
+  ctx?: PermissionContext
 ): Promise<Profile> {
   const profile = await requireAuth();
-  const ok = hasPermission(
-    profile,
-    permission as any,
-    ctx as any
-  );
+  const ok = hasPermission(profile, permission, ctx);
   if (!ok) {
     const err: any = new Error("Forbidden");
     err.status = 403;

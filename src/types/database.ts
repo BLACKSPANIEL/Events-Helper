@@ -18,9 +18,11 @@ export type NotificationType =
   | "new_application"
   | "status_change"
   | "interview_scheduled"
+  | "interview_cancelled"
   | "interview_reminder"
   | "category_closed"
-  | "setting_toggled";
+  | "setting_toggled"
+  | "role_change";
 
 export interface Profile {
   id: string;

@@ -24,7 +24,14 @@ export async function middleware(request: NextRequest) {
   );
 
   // Refresh session so cookies are kept up to date
-  await supabase.auth.getSession();
+  const { data: { session } } = await supabase.auth.getSession();
+
+  // Protect /dashboard: redirect unauthenticated to /login
+  if (request.nextUrl.pathname.startsWith("/dashboard") && !session) {
+    const loginUrl = new URL("/login", request.nextUrl.origin);
+    loginUrl.searchParams.set("redirectTo", request.nextUrl.pathname);
+    return NextResponse.redirect(loginUrl);
+  }
 
   return response;
 }

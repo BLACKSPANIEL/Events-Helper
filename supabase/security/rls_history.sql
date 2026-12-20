@@ -1,7 +1,12 @@
+-- ============================================
 -- Application History RLS
-CREATE POLICY "history_select_own" ON application_history FOR SELECT USING (
-    EXISTS (SELECT 1 FROM applications app WHERE app.id = application_id AND app.applicant_profile_id = auth.uid())
-);
-CREATE POLICY "history_select_staff" ON application_history FOR SELECT USING (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin','checker'))
-);
+-- Visible to the applicant and to staff with scope access.
+-- Immutable: written only via trusted server code.
+-- ============================================
+DROP POLICY IF EXISTS history_select_accessible ON application_history;
+CREATE POLICY history_select_accessible ON application_history
+    FOR SELECT TO authenticated
+    USING (
+        public.is_application_owner(application_id)
+        OR public.is_staff_for_application(application_id)
+    );

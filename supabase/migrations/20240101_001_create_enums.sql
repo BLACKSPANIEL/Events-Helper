@@ -3,6 +3,7 @@
 -- ============================================
 
 -- Create UUID extension if not exists
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- ============================================
@@ -20,12 +21,14 @@ CREATE TYPE user_role_type AS ENUM (
 
 -- Application statuses
 CREATE TYPE application_status_type AS ENUM (
-    'new',
-    'considering',
-    'interview',
+    'draft',
+    'submitted',
+    'under_review',
+    'needs_info',
+    'interview_invited',
     'approved',
     'rejected',
-    'archived'
+    'withdrawn'
 );
 
 -- Game server codes
@@ -51,7 +54,9 @@ CREATE TYPE notification_type_type AS ENUM (
     'new_application',
     'status_change',
     'interview_scheduled',
+    'interview_cancelled',
     'interview_reminder',
     'category_closed',
-    'setting_toggled'
+    'setting_toggled',
+    'role_change'
 );

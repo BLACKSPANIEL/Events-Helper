@@ -22,7 +22,8 @@ export type PermissionKey =
   | "settings.manage";
 
 export interface PermissionContext {
-  serverId?: string;
+  serverCode?: ServerCode;
+  categoryName?: string;
   applicationId?: string;
 }
 
@@ -130,8 +131,9 @@ export function roleRank(role: Role): number {
 }
 
 export function canManageRole(managerRole: Role, targetRole: Role): boolean {
-  // ГК управляет всеми. ЗГК не может назначать себя/менять ГК.
+  // ГК управляет всеми.
   if (managerRole === "owner") return true;
+  // ЗГК не может назначать себя/менять ГК и не может менять свою роль.
   if (managerRole === "main_admin") {
     return targetRole !== "owner" && targetRole !== "main_admin";
   }
@@ -166,11 +168,21 @@ export function hasPermission(
 
   if (!base.includes(permission)) return false;
 
-  // Server scope enforcement
-  if (ctx.serverId) {
+  // Owner already returned above; only main_admin is left as unrestricted.
+  const unrestrictedServerRole = role === "main_admin";
+
+  // Server scope enforcement: empty access list means no server access.
+  if (ctx.serverCode && !unrestrictedServerRole) {
     const serverAccess = profile.server_access ?? [];
-    // Unrestricted (owner/main_admin already handled; others need explicit access)
-    if (serverAccess.length > 0 && !serverAccess.includes(ctx.serverId as ServerCode)) {
+    if (!serverAccess.includes(ctx.serverCode)) {
+      return false;
+    }
+  }
+
+  // Category scope only applies to category heads and uses category names.
+  if (ctx.categoryName && role === "category_head") {
+    const categoryAccess = profile.category_access ?? [];
+    if (!categoryAccess.includes(ctx.categoryName as any)) {
       return false;
     }
   }
@@ -189,17 +201,15 @@ export function hasAnyPermission(
 
 export function canAccessServer(
   profile: Profile | null,
-  serverCode: ServerCode
+  serverCode: ServerCode | string
 ): boolean {
   if (!profile) return false;
-  if (profile.role === "owner") return true;
+  if (profile.role === "owner" || profile.role === "main_admin") return true;
   const access = profile.server_access ?? [];
-  return access.includes(serverCode);
+  return access.includes(serverCode as ServerCode);
 }
 
 export function isServerScopeLimited(profile: Profile | null): boolean {
   if (!profile) return true;
-  if (profile.role === "owner") return false;
-  const access = profile.server_access ?? [];
-  return access.length > 0;
+  return profile.role !== "owner" && profile.role !== "main_admin";
 }

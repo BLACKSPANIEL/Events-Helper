@@ -1,5 +1,8 @@
--- Categories RLS
-CREATE POLICY "categories_select_active" ON application_categories FOR SELECT USING (is_active = TRUE);
-CREATE POLICY "categories_all_staff" ON application_categories FOR ALL USING (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin'))
-);
+-- ============================================
+-- Application Categories RLS
+-- Public catalogue is readable; writes only via server-side service_role.
+-- ============================================
+DROP POLICY IF EXISTS categories_select_public ON application_categories;
+CREATE POLICY categories_select_public ON application_categories
+    FOR SELECT
+    USING (true);

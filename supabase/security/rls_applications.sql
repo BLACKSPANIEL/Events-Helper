@@ -1,18 +1,14 @@
--- Applications RLS - Critical security policies
-
--- Staff can view all applications
-CREATE POLICY "applications_select_staff" ON applications FOR SELECT USING (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin','category_head','checker'))
-);
-
--- Staff can insert applications
-CREATE POLICY "applications_insert_staff" ON applications FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin'))
-);
-
--- Staff can update application status
-CREATE POLICY "applications_update_staff" ON applications FOR UPDATE USING (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin','checker'))
-) WITH CHECK (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin','checker'))
-);
+-- ============================================
+-- Applications RLS
+-- Candidates see only their own applications.
+-- Staff see applications within their server/category scope.
+-- All writes go through trusted server actions using service_role,
+-- which enforces ownership, status transitions and validates fields.
+-- ============================================
+DROP POLICY IF EXISTS applications_select_accessible ON applications;
+CREATE POLICY applications_select_accessible ON applications
+    FOR SELECT TO authenticated
+    USING (
+        applicant_profile_id = auth.uid()
+        OR public.is_staff_for_application(id)
+    );

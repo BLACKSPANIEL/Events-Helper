@@ -1,10 +1,9 @@
 "use server";
 
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createServerClient } from "@/lib/supabase/server";
 import { requireAuth, requirePermission } from "@/lib/auth";
-import { hasPermission } from "@/lib/permissions";
+import { createServerClient } from "@/lib/supabase/server";
 import { logAudit } from "@/services/audit";
+import { insertNotification, type InsertNotificationInput } from "@/lib/notifications-server";
 import type { Notification } from "@/types/database";
 
 export async function getNotifications({ limit = 50 }: { limit?: number } = {}) {
@@ -65,39 +64,13 @@ export async function markAllNotificationsRead() {
   if (error) throw error;
 }
 
-type CreateNotificationInput = {
-  userProfileId: string;
-  type: Notification["type"];
-  title: string;
-  message: string;
-  entityType?: string;
-  entityId?: string;
-  deliveryMethod?: "telegram" | "web" | "both";
-};
+type CreateNotificationInput = InsertNotificationInput;
 
 export async function createNotification(input: CreateNotificationInput) {
   const actor = await requireAuth();
-  // Only staff may create notifications for others; candidates only via system.
   await requirePermission("applications.comment");
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("notifications")
-    .insert({
-      user_profile_id: input.userProfileId,
-      type: input.type,
-      title: input.title,
-      message: input.message,
-      entity_type: input.entityType ?? null,
-      entity_id: input.entityId ?? null,
-      delivery_method: input.deliveryMethod ?? "web",
-      is_sent: false,
-      is_read: false,
-    })
-    .select()
-    .single();
-
-  if (error) throw error;
+  const data = await insertNotification(input);
 
   await logAudit({
     action: "notification_created",
@@ -107,7 +80,7 @@ export async function createNotification(input: CreateNotificationInput) {
     performedBy: actor.id,
   });
 
-  return data as Notification;
+  return data;
 }
 
 export async function sendTelegramNotification(chatId: string | number, text: string) {

@@ -1,40 +1,45 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import crypto from "node:crypto";
-
-// В памяти rate-limit: максимум 5 попыток проверки кода с одного IP за 10 минут.
-const attempts = new Map<
-  string,
-  { count: number; resetAt: number }
->();
-
-function rateLimit(key: string): { allowed: boolean; retryAfter?: number } {
-  const now = Date.now();
-  const entry = attempts.get(key);
-  if (!entry || now > entry.resetAt) {
-    attempts.set(key, { count: 1, resetAt: now + 10 * 60 * 1000 });
-    return { allowed: true };
-  }
-  if (entry.count >= 5) {
-    return { allowed: false, retryAfter: entry.resetAt - now };
-  }
-  entry.count += 1;
-  return { allowed: true };
-}
 
 const schema = z.object({
-  applicationId: z.string().uuid("Неверный идентификатор заявки"),
-  secretCode: z.string().min(1, "Укажите секретный код"),
+  publicNumber: z.string().trim().regex(/^RP-\d{4}-\d{6}$/, "Неверный номер заявки"),
+  secretCode: z.string().trim().min(1, "Укажите секретный код").max(256),
 });
 
+// Generic empty result — same for "wrong code" and "not found" to avoid revealing existence
+function emptyResult() {
+  return NextResponse.json({ verified: false, application: null }, { status: 200 });
+}
+
 export async function POST(request: Request) {
-  const ip = "anon"; // в проде можно взять из request.headers.get("x-forwarded-for")
-  const limit = rateLimit(ip);
-  if (!limit.allowed) {
+  const salt = process.env.APP_SECRET_SALT;
+  if (!salt || salt.length < 16) {
+    console.error("APP_SECRET_SALT is not configured");
+    return NextResponse.json({ error: "Сервис временно недоступен" }, { status: 503 });
+  }
+
+  const forwarded = request.headers.get("x-forwarded-for") ?? "anon";
+  const ip = forwarded.split(",")[0].trim() || "anon";
+
+  const admin = createAdminClient();
+
+  // Atomic IP rate limit: max 10 status checks per 10 minutes.
+  const { data: limitData, error: limitError } = await admin.rpc("consume_rate_limit", {
+    p_ip: ip,
+    p_bucket: "check-status",
+    p_limit: 10,
+    p_window_seconds: 600,
+  });
+  if (limitError) {
+    console.error("rate limit error", limitError);
+    return NextResponse.json({ error: "Сервис временно недоступен" }, { status: 503 });
+  }
+  const limit = Array.isArray(limitData) ? limitData[0] : limitData;
+  if (limit && limit.allowed === false) {
     return NextResponse.json(
       { error: "Слишком много попыток. Попробуйте позже." },
-      { status: 429, headers: { "Retry-After": String(Math.ceil((limit.retryAfter ?? 600000) / 1000)) } }
+      { status: 429, headers: { "Retry-After": String(limit.retry_after ?? 60) } }
     );
   }
 
@@ -42,70 +47,45 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Неверный JSON" }, { status: 400 });
+    return emptyResult();
   }
 
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Неверные данные", issues: parsed.error.flatten().fieldErrors },
-      { status: 400 }
-    );
+    return emptyResult();
   }
 
-  const { applicationId, secretCode } = parsed.data;
-  const salt = process.env.APP_SECRET_SALT || "";
-  const hash = crypto.createHash("sha256").update(secretCode + salt).digest("hex");
+  const { publicNumber, secretCode } = parsed.data;
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("applications")
-    .select(
-      "id, status, applicant_nickname, secret_code_hash, secret_code_attempts, secret_code_max_attempts, submitted_at, servers(code, name)"
-    )
-    .eq("id", applicationId)
-    .single();
+  // Salt is passed from the environment; EXECUTE is granted only to service_role.
+  const { data, error } = await admin.rpc("check_application_status", {
+    p_public_number: publicNumber,
+    p_secret_code: secretCode,
+    p_salt: salt,
+  });
 
   if (error || !data) {
-    return NextResponse.json({ error: "Заявка не найдена" }, { status: 404 });
+    if (error) console.error("check_application_status error", error);
+    return emptyResult();
   }
 
-  // Защита от перебора: если исчерпаны попытки — блокировка
-  const attemptsUsed = data.secret_code_attempts ?? 0;
-  const maxAttempts = data.secret_code_max_attempts ?? 3;
-  if (attemptsUsed >= maxAttempts) {
-    return NextResponse.json(
-      { error: "Превышено количество попыток проверки кода" },
-      { status: 403 }
-    );
+  const rows = Array.isArray(data) ? data : [data];
+  if (rows.length === 0 || !rows[0]?.id) {
+    return emptyResult();
   }
 
-  const verified = data.secret_code_hash === hash;
-
-  // Инкрементируем счётчик попыток
-  await admin
-    .from("applications")
-    .update({
-      secret_code_attempts: attemptsUsed + 1,
-      secret_code_used: true,
-    })
-    .eq("id", applicationId);
-
-  if (!verified) {
-    return NextResponse.json(
-      { error: "Неверный секретный код" },
-      { status: 401 }
-    );
-  }
-
+  const row = rows[0];
   return NextResponse.json({
     verified: true,
     application: {
-      id: data.id,
-      status: data.status,
-      nickname: data.applicant_nickname,
-      server: data.servers,
-      submitted_at: data.submitted_at,
+      id: row.id,
+      public_number: row.public_number,
+      status: row.status,
+      nickname: row.nickname,
+      server: row.server_code,
+      category: row.category_name,
+      submitted_at: row.submitted_at,
+      reglement_accepted: row.reglement_accepted,
     },
   });
 }

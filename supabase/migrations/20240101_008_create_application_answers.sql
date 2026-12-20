@@ -22,7 +22,10 @@ CREATE TABLE application_answers (
     validation_error TEXT,             -- Error message if validation failed
     
     -- Timestamp
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+
+    -- One answer per application field, so saveDraftAnswers can upsert safely
+    CONSTRAINT unique_answer_per_field UNIQUE (application_id, field_name)
 );
 
 -- Indexes for answer queries

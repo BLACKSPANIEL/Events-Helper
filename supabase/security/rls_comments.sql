@@ -1,7 +1,9 @@
--- Application Comments RLS (internal staff comments - candidates MUST NOT see)
-CREATE POLICY "comments_select_staff" ON application_comments FOR SELECT USING (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin','category_head','checker'))
-);
-CREATE POLICY "comments_insert_staff" ON application_comments FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM profiles u WHERE u.id = auth.uid() AND u.role IN ('owner','main_admin','category_head','checker'))
-);
+-- ============================================
+-- Application Comments RLS
+-- Internal staff notes: visible only to staff with scope access.
+-- Candidates and observers must never see these rows.
+-- ============================================
+DROP POLICY IF EXISTS comments_select_staff_scoped ON application_comments;
+CREATE POLICY comments_select_staff_scoped ON application_comments
+    FOR SELECT TO authenticated
+    USING (public.is_staff_for_application(application_id));
