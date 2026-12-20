@@ -5,7 +5,7 @@
 -- Assigns checkers to applications
 -- A checker can only see and manage their assigned applications
 CREATE TABLE application_assignments (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     application_id UUID NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
     
     -- The checker (profile)

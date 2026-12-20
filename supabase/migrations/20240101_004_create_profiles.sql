@@ -28,8 +28,8 @@ CREATE TABLE profiles (
 CREATE INDEX idx_profiles_role ON profiles(role);
 CREATE INDEX idx_profiles_discord ON profiles(discord_tag);
 -- GIN index for array lookups (postgres needs this for @> operator)
-CREATE INDEX idx_profiles_server_access USING GIN(server_access);
-CREATE INDEX idx_profiles_category_access USING GIN(category_access);
+CREATE INDEX idx_profiles_server_access ON profiles USING GIN(server_access);
+CREATE INDEX idx_profiles_category_access ON profiles USING GIN(category_access);
 
 -- Create a profile row for every new auth user.
 -- New users always start as observers and can never choose their own role.

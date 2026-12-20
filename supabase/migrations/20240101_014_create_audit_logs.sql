@@ -8,7 +8,7 @@
 
 -- Audit log structure - immutable history of system changes
 CREATE TABLE audit_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     
     -- What action was performed
     action TEXT NOT NULL, -- 'application_created', 'status_changed', 'setting_toggled', 

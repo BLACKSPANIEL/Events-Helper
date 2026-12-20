@@ -5,7 +5,7 @@
 -- Servers table - stores game server information
 -- Independent rows for Nevsky and Baltyisky
 CREATE TABLE servers (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,              -- 'Невский', 'Балтийский'
     code server_code_type NOT NULL UNIQUE, -- 'nevsky', 'baltyisky'
     description TEXT,

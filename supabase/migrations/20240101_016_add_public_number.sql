@@ -33,7 +33,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_applications_one_active_per_server_categor
 -- Simple persistent rate-limit bucket per IP + application public number.
 -- Only trusted server code (service_role) reads or writes this table.
 CREATE TABLE IF NOT EXISTS rate_limits (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     ip TEXT NOT NULL,
     public_number TEXT NOT NULL DEFAULT '',
     attempts_count INTEGER NOT NULL DEFAULT 0 CHECK (attempts_count >= 0),

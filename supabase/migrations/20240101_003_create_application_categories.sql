@@ -5,7 +5,7 @@
 -- Application categories - the different types of applications
 -- Independent of servers (a category can exist across multiple servers)
 CREATE TABLE application_categories (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name category_name_type NOT NULL UNIQUE, -- 'event_helper'
     description TEXT,
     is_active BOOLEAN DEFAULT TRUE,

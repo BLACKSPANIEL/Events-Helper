@@ -5,7 +5,7 @@
 -- Application settings - independent per (server, category) combination
 -- This is the core table for enabling/disabling application intake
 CREATE TABLE application_settings (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     server_id UUID NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
     category_id UUID NOT NULL REFERENCES application_categories(id) ON DELETE CASCADE,
     

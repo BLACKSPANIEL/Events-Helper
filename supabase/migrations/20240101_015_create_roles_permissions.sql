@@ -4,7 +4,7 @@
 
 -- Separate roles table for more granular permission management
 CREATE TABLE roles (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL UNIQUE,           -- 'owner', 'main_admin', 'category_head', 'checker', 'observer'
     description TEXT,
     is_system_role BOOLEAN DEFAULT TRUE, -- Whether this is a built-in role
@@ -23,7 +23,7 @@ ON CONFLICT (name) DO NOTHING;
 
 -- Permissions table - granular access control
 CREATE TABLE permissions (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     role_id UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
 
     -- Resource/action combination
@@ -104,8 +104,8 @@ INSERT INTO permissions (role_id, resource, action, category_scope, server_scope
 SELECT r.id, res.resource, res.action, NULL, NULL
 FROM roles r CROSS JOIN (
     SELECT 'applications' AS resource, unnest(ARRAY['read']) AS action UNION ALL
-    SELECT 'categories', unnest(ARRAY['read']), NULL, NULL UNION ALL
-    SELECT 'servers', unnest(ARRAY['read']), NULL, NULL
+    SELECT 'categories', unnest(ARRAY['read']) UNION ALL
+    SELECT 'servers', unnest(ARRAY['read'])
 ) res
 WHERE r.name = 'observer'
 ON CONFLICT (role_id, resource, action) DO NOTHING;

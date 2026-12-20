@@ -4,7 +4,7 @@
 
 -- Stores user's Telegram connection information
 CREATE TABLE telegram_links (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_profile_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
     
     -- Telegram data

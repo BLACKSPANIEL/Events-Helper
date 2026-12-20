@@ -5,7 +5,7 @@
 -- Stores individual answers from the multi-step application form
 -- Each answer is linked to an application
 CREATE TABLE application_answers (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     application_id UUID NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
     
     -- Which step/section this answer belongs to

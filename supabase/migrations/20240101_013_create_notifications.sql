@@ -4,7 +4,7 @@
 
 -- Tracks sent notifications (Telegram, email, etc.)
 CREATE TABLE notifications (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_profile_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
     
     -- Who/what this notification is about

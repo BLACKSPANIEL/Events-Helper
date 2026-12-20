@@ -8,7 +8,7 @@
 -- после проверки подписи Discord interactions.
 
 CREATE TABLE IF NOT EXISTS discord_links (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     profile_id UUID NOT NULL UNIQUE REFERENCES profiles(id) ON DELETE CASCADE,
     discord_user_id TEXT NOT NULL UNIQUE,
     discord_username TEXT,
@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_discord_links_discord_username
     ON discord_links(discord_username);
 
 CREATE TABLE IF NOT EXISTS discord_link_codes (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     profile_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
     code_hash TEXT NOT NULL UNIQUE,
     expires_at TIMESTAMPTZ NOT NULL,

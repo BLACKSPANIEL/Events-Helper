@@ -5,7 +5,7 @@
 -- Internal comments visible ONLY to staff (checkers, admins, owners)
 -- Candidates MUST NOT have access to these via RLS or API
 CREATE TABLE application_comments (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     application_id UUID NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
     
     -- The commenter (profile)

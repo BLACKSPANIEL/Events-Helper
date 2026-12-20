@@ -7,7 +7,7 @@ CREATE SEQUENCE IF NOT EXISTS application_public_number_seq START 1;
 -- Main application table - stores all applicant data.
 -- Secret codes are stored only as sha256(token + salt).
 CREATE TABLE applications (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
     -- Public identifier: RP-YYYY-NNNNNN, generated atomically by the database
     public_number TEXT NOT NULL UNIQUE
