@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
-  const response = NextResponse.next();
+  let response = NextResponse.next();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -23,14 +23,25 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  // Refresh session so cookies are kept up to date
-  const { data: { session } } = await supabase.auth.getSession();
+  // Validate the session with Supabase Auth before protecting dashboard routes.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  // Protect /dashboard: redirect unauthenticated to /login
-  if (request.nextUrl.pathname.startsWith("/dashboard") && !session) {
+  if (request.nextUrl.pathname.startsWith("/dashboard") && !user) {
     const loginUrl = new URL("/login", request.nextUrl.origin);
-    loginUrl.searchParams.set("redirectTo", request.nextUrl.pathname);
-    return NextResponse.redirect(loginUrl);
+    loginUrl.searchParams.set(
+      "redirectTo",
+      `${request.nextUrl.pathname}${request.nextUrl.search}`
+    );
+
+    const redirectResponse = NextResponse.redirect(loginUrl);
+    // Do not lose refreshed Supabase auth cookies when redirecting.
+    response.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie);
+    });
+
+    return redirectResponse;
   }
 
   return response;

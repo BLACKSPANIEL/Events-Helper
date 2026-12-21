@@ -10,13 +10,7 @@ build/
 dist/
 
 # Environment files
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# Keep .env.example as a template (safe placeholders only)
+.env*
 !.env.example
 
 # IDE / Editor

@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasPermission, type PermissionContext, type PermissionKey } from "@/lib/permissions";
+import { getSafeRedirectPath } from "@/lib/redirect";
 import type { Profile } from "@/types/database";
 
 /** Get the current authenticated user's profile (server-side). */
@@ -60,6 +61,7 @@ export async function requirePermission(
 export async function signInWithPassword(formData: FormData) {
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
+  const redirectTo = getSafeRedirectPath(formData.get("redirectTo") as string | null);
   const supabase = createServerClient();
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -67,19 +69,24 @@ export async function signInWithPassword(formData: FormData) {
     return { error: error.message || "Ошибка входа" };
   }
 
-  redirect("/dashboard");
+  redirect(redirectTo);
 }
 
 export async function signUp(formData: FormData) {
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
   const fullName = formData.get("full_name") as string;
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "");
+  const emailRedirectTo = `${appUrl}/api/auth/callback`;
   const supabase = createServerClient();
 
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName } },
+    options: {
+      data: { full_name: fullName },
+      emailRedirectTo,
+    },
   });
   if (error) {
     return { error: error.message || "Ошибка регистрации" };
@@ -96,10 +103,12 @@ export async function signOut() {
 
 export async function requestPasswordReset(formData: FormData) {
   const email = formData.get("email") as string;
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "");
   const supabase = createServerClient();
+  const redirectTo = `${appUrl}/api/auth/callback?next=${encodeURIComponent("/login?reset=true")}`;
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/login?reset=true`,
+    redirectTo,
   });
   if (error) return { error: error.message };
   return { success: true, message: "Инструкции отправлены на почту" };

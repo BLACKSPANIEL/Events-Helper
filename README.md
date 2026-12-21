@@ -55,15 +55,18 @@ Event Helper/
 
 Скопируйте `.env.example` в `.env.local` и заполните реальными значениями. Реальные ключи НЕ хранятся в репозитории.
 
-| Переменная | Описание | Требуется |
-|------------|----------|-----------|
-| `NEXT_PUBLIC_SUPABASE_URL` | URL проекта Supabase | Да |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Анонимный ключ Supabase (браузер) | Да |
-| `SUPABASE_SERVICE_ROLE_KEY` | Сервисный ключ Supabase (только сервер) | Да |
-| `APP_SECRET_SALT` | Соль для хеширования секретных кодов (минимум 16 символов, рекомендуется 32+) | Да |
-| `TELEGRAM_BOT_TOKEN` | Токен Telegram бота (опционально) | Нет |
-| `TELEGRAM_CHAT_ID` | ID чата Telegram для уведомлений (опционально) | Нет |
-| `NEXT_PUBLIC_APP_URL` | Публичный URL приложения (для ссылок в уведомлениях) | Да |
+| Переменная | Описание | В Vercel | Обязательна |
+|------------|----------|----------|-------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL проекта Supabase | Config (Public) | Да |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Анонимный ключ Supabase (браузер) | Config (Public) | Да |
+| `SUPABASE_SERVICE_ROLE_KEY` | Сервисный ключ Supabase | Secret (только server-side) | Да |
+| `APP_SECRET_SALT` | Соль для хеширования секретных кодов (минимум 16 символов, рекомендуется 32+) | Secret (только server-side) | Да |
+| `NEXT_PUBLIC_APP_URL` | Публичный URL приложения (редиректы и ссылки). В Production: `https://events-helper.vercel.app` | Config (Public) | Да |
+| `TELEGRAM_BOT_TOKEN` | Токен Telegram бота | Secret (опционально) | Нет |
+| `TELEGRAM_CHAT_ID` | ID чата Telegram для уведомлений | Config (опционально) | Нет |
+| `DISCORD_*` | Настройки Discord-интеграций (если используются) | Secret (опционально) | Нет |
+
+> После изменения любой переменной `NEXT_PUBLIC_*` требуется **Redeploy** в Vercel: такие значения встраиваются в клиентскую сборку.
 
 ## Запуск локально
 
@@ -149,7 +152,7 @@ SQL-миграции находятся в `supabase/migrations/`. Примен�
 ### Важные замечания
 
 - **Файл `supabase/docs/20240101_017_discord_links.sql` НЕ применяется** (планируется для Этапа D, требует отдельного согласования и намеренно вынесен из папки `migrations/`).
-- Миграции **не применены** к удалённой базе данных. Перед запуском в продакшене примените их вручную через SQL Editor Supabase.
+- SQL из `supabase/migrations/`, `supabase/functions/`, `supabase/security/` и `supabase/indexes.sql` применяется вручную к целевому проекту Supabase через SQL Editor в указанном выше порядке. Для нового окружения выполните все шаги; production-база должна содержать актуальную схему, SQL-функции, RLS-политики и индексы.
 - После применения миграций включите RLS: `ALTER TABLE <имя> ENABLE ROW LEVEL SECURITY;` для всех таблиц.
 - После применения RLS-политик проверьте их на dev-окружении (см. `TEST_CASES.md`).
 
@@ -198,15 +201,23 @@ SQL-миграции находятся в `supabase/migrations/`. Примен�
 
 ## Развёртывание на Vercel
 
-1. Подключите репозиторий к [Vercel](https://vercel.com)
-2. Настройте переменные окружения в панели Vercel (все из `.env.local`, кроме секретных значений)
-3. Примените миграции Supabase через SQL Editor
-4. Настройте аутентификацию (Email/Password) в консоли Supabase
-5. Deploy
+1. Подключите репозиторий к [Vercel](https://vercel.com); production branch — `main`.
+2. В Project Settings → Environment Variables задайте переменные для Production, Preview и Development:
+   - `NEXT_PUBLIC_SUPABASE_URL` — Config (Public)
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Config (Public)
+   - `NEXT_PUBLIC_APP_URL` — Config (Public); для Production: `https://events-helper.vercel.app`, для Preview/Development — URL соответствующего окружения
+   - `SUPABASE_SERVICE_ROLE_KEY` — Secret, только server-side
+   - `APP_SECRET_SALT` — Secret, только server-side
+   - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DISCORD_*` — опционально, если используются соответствующие интеграции
+3. После изменения переменных с префиксом `NEXT_PUBLIC_*` сделайте Redeploy — они встраиваются в клиентскую сборку.
+4. В Supabase Auth → URL Configuration укажите Site URL = `https://events-helper.vercel.app`, а в Redirect URLs добавьте `https://events-helper.vercel.app/**` и `http://localhost:3000/**`.
+5. Примените SQL из `supabase/migrations/`, `supabase/functions/`, `supabase/security/` и `supabase/indexes.sql` через SQL Editor в порядке из раздела «Миграции базы данных» (если они ещё не применены к проекту).
+6. Включите провайдер Email/Password в Supabase Auth.
+7. Выполните Deploy.
 
 ## Безопасность
 
-- `.env.local`, `node_modules/`, `.next/` исключены из репозитория через `.gitignore`
+- Файлы `.env*` (кроме безопасного шаблона `.env.example`), `node_modules/`, `.next/` и `.vercel/` исключены из репозитория через `.gitignore`
 - Реальные секретные ключи не хранятся в коде
 - RLS-политики защищают данные на уровне базы
 - `SUPABASE_SERVICE_ROLE_KEY` используется только на сервере
